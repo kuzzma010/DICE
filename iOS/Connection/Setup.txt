@@ -1,0 +1,1 @@
+Place Server.plist here for hosted test rooms. See iOS/README.md.

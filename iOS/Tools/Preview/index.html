@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DICE · Превью</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f8f2df;background:radial-gradient(ellipse at 46% 30%,#16513e,#041c17 90%) fixed;font:16px -apple-system,BlinkMacSystemFont,sans-serif}
+main{margin:auto;max-width:510px;display:flex;min-height:99svh;flex-direction:column;gap:16px;text-align:center;align-items:stretch;justify-content:center;padding:max(env(safe-area-inset-top),22px) 20px max(env(safe-area-inset-bottom),22px)}
+h1,h2,p{margin:0}h1{font:72px Georgia;letter-spacing:6px}h2{font:32px Georgia}small{font-size:11px;color:#e7c789;letter-spacing:2px;font-weight:600}p{line-height:1.5;color:#c0d2c6}
+button,input,select{appearance:none;background:#ffffff0d;border:1px solid #ffffff34;border-radius:16px;padding:14px 12px;font:inherit;color:inherit;min-height:48px;touch-action:manipulation}
+button{cursor:pointer;border-radius:32px;font-weight:600}button:disabled{opacity:.42}
+button:active{transform:scale(.97)}.gold{background:linear-gradient(150deg,#f7e0a4,#c99f60);color:#102b20}.line{display:flex;gap:8px;justify-content:space-between;align-items:center}.line>*{flex:1;min-width:0}.line small{flex:2}
+.dice{display:flex;gap:20px 7%;border-radius:40px;border:1px solid #c7ab68a0;outline:1px dashed #d9b76850;outline-offset:-7px;padding:30px 12px;flex-wrap:wrap;justify-content:center}
+.die{width:23%;aspect-ratio:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:10%;padding:4%;background:linear-gradient(135deg,#fffdf0,#e8d4b4);box-shadow:0 6px #ae9b77,2px 12px 14px #0006;transform:rotate(6deg);border-radius:20%}
+.die:nth-child(even){transform:rotate(-8deg)}.die:disabled{opacity:1}.die.on{outline:4px solid #ffcf58;outline-offset:4px;transform:translateY(-5px)}i{border-radius:50%;background:#241e17;box-shadow:inset 1px 2px 3px #0008}
+.seal{display:flex;justify-content:center;align-items:center;gap:10px;margin:12px auto;border:1px solid #cbab6b;outline:1px dotted #cbab6b;outline-offset:-9px;width:210px;height:210px;border-radius:50%}.seal .die{width:31%;padding:6%}
+.scroll{overflow:auto;max-height:64svh}table{width:100%;border-spacing:0;font-variant-numeric:tabular-nums}td,th{padding:6px;border-bottom:1px solid #ffffff17;min-width:76px}th{position:sticky;top:0;background:#0c3026;z-index:2}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;min-width:132px;background:#0c3026}th:first-child{z-index:3}td button{width:100%;min-height:40px;padding:5px;font-size:14px;color:#ebc682}b{color:#f2d69d}.roll .die{animation:toss .42s ease-out}@keyframes toss{40%{transform:translateY(-25px) rotate(170deg)}}
+</style>
+<main id="app"></main>
+<script>
+const root=document.querySelector('main'),key=location.hash.slice(1),storage="DICE.preview";
+let state,selected=[],busy=false;
+function el(tag,text,cls,parent=root){const n=document.createElement(tag);if(text!=null)n.textContent=text;n.className=cls||'';parent.append(n);return n}
+function button(text,fn,cls,parent){const b=el('button',text,cls,parent);b.onclick=()=>{if(!busy)fn()};return b}
+const clear=()=>root.replaceChildren();
+function die(v,i,parent,active){const d=button('',()=>{selected=selected.includes(i)?selected.filter(x=>x!==i):[...selected,i];board()},'die'+(selected.includes(i)?' on':''),parent);d.disabled=!active;d.ariaLabel='Кость '+(i+1)+', '+v;
+for(const p of [[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]][v]){let dot=el('i',null,'',d);dot.style.gridArea=(1+Math.floor((p-1)/3))+' / '+(1+(p-1)%3)}}
+function home(){clear();selected=[];el('h1','DICE');el('small','ПОКЕР НА КОСТЯХ');let s=el('div',null,'seal');die(5,0,s,false);die(1,1,s,false);
+if(localStorage[storage])button('Продолжить',()=>send('resume',{game:JSON.parse(localStorage[storage])}),'gold');
+button('Новая игра',()=>{clear();el('h2','Версия правил');button('Kuzma · сумма граней ×10',()=>setup('kuzma'),'gold');button('Koro · штраф −50 при сумме < 0',()=>setup('koro'));button('Назад',home)},localStorage[storage]?'':'gold');
+button('Как играть',()=>{clear();el('h2','Как играть');el('p','Бросьте пять костей. Нажмите на любые из них для переброса. Всего до трёх бросков.');el('p','Грани 1–6 доступны сразу, если грань выпала. Умножьте номинал на количество таких костей минус три.');el('p','Комбинации открываются после третьего броска. Если все участвующие кости сохранились с первого, сумма удваивается. За ненулевые стриты, фулл-хаус, каре и покер начисляется ещё 10, 20, 30, 40 и 50 очков соответственно.');el('p','Заполните по 15 строк. Побеждает наибольшая сумма.');button('В меню',home,'gold')});el('small','ЛОКАЛЬНОЕ ПРЕВЬЮ · ОФЛАЙН')}
+function setup(rules,n=2,names=[]){clear();el('small',rules.toUpperCase());el('h2','За столом');let line=el('div',null,'line');for(let j=2;j<=6;j++)button(j,()=>setup(rules,j,fields.map(x=>x.value)),j===n?'gold':'',line);
+const fields=Array.from({length:n},(_,i)=>{let f=el('input');f.maxLength=24;f.placeholder='Игрок '+(i+1);f.value=names[i]||'';return f});
+button('Начать игру',()=>send('start',{names:fields.map(x=>x.value),rules}),'gold');button('Назад',home)}
+async function send(action,data={}){if(busy)return;busy=true;try{
+const res=await fetch('/play',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({game:state?.game,action,...data})});if(!res.ok)throw Error();
+state=await res.json();localStorage[storage]=JSON.stringify(state.game);selected=[];board(action==='roll')
+}catch{alert('Не удалось обновить игру. Проверьте, что Mac подключён к той же сети и ссылка ещё действует.')}finally{busy=false}}
+function board(rolled=false){clear();const {game:g,winners,totals}=state;let l=el('div',null,'line');button('Меню',home,'',l);el('small','DICE   ·   '+g.rules.toUpperCase(),null,l);
+if(winners.length){el('small',winners.length===1?'ПОБЕДИТЕЛЬ':'НИЧЬЯ');el('h2',winners.map(i=>g.names[i]).join(', '));g.names.forEach((n,i)=>el('p',n+' · '+totals[i]));button('Итоги',scores);return}
+let picker=el('select');g.names.forEach((name,i)=>{const o=el('option',name+' · '+totals[i]+' очк.',null,picker);o.disabled=Object.keys(g.scores[i]).length===15});picker.selectedIndex=g.current;picker.onchange=()=>send('select',{player:picker.selectedIndex});
+let tray=el('div',null,rolled?'dice roll':'dice');(g.rolls?g.dice:[4,1,6,2,5]).forEach((v,i)=>die(v,i,tray,g.rolls>0&&g.rolls<3));
+el('h2',g.rolls?state.combo:'Бросьте кости');el('p','Бросок '+g.rolls+' из 3'+(g.rolls?' · Сумма '+g.dice.reduce((a,b)=>a+b):''));
+if(g.rolls<3)button(g.rolls?'Перебросить · '+selected.length:'Бросить кости',()=>send('roll',{indices:selected}),'gold').disabled=g.rolls>0&&!selected.length;
+if(state.blocked)button('Открыть броски заново',()=>send('reopen'),'gold');button(g.rolls?'Записать результат':'Таблица очков',scores,g.rolls===3?'gold':'')}
+function scores(){clear();const {game:g,rows,upper,totals}=state;el('h2','Таблица очков');const t=el('table',null,'',el('div',null,'scroll')),order=[g.current,...g.names.map((_,i)=>i).filter(i=>i!==g.current)];
+function line(label,values,head=false){let r=el('tr',null,'',t),tag=head?'th':'td';el(tag,label,null,r);return order.map(i=>el(tag,values[i]??'·',null,r))}
+line('Категория',g.names,true);
+rows.forEach((c,i)=>{let cell=line(c.title+(c.bonus?' +'+c.bonus:''),g.scores.map(s=>s[c.id]))[0];
+if(c.value!==undefined){cell.replaceChildren();button(c.value+(c.doubled?' ×2':''),()=>{if(confirm(c.title+' · '+c.value+(c.value&&c.bonus?' + '+c.bonus:'')+'\nЗаписать результат?'))send('record',{category:c.id})},'',cell)}
+if(i===5)line('Сумма 1–6',upper)});line('Итог',totals);button('К столу',()=>board(),'gold')}
+home()
+</script></html>
